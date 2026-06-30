@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNS-хостинг — Руцентр</title>
+<style>
+  :root {
+    --black: #1a1a1a;
+    --dark: #2b2b2b;
+    --grey-text: #6b6b6b;
+    --grey-line: #e5e3df;
+    --bg: #ffffff;
+    --bg-soft: #faf9f7;
+    --accent: #c8643c; /* terracotta-ish accent line from "Рекомендуем" badge */
+    --accent-soft: #fdf1ec;
+    --radius: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { color: var(--black); background: var(--bg); line-height: 1.5; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+  /* TOP BAR */
+  .topbar {
+    background: #f2ecdf;
+    font-size: 13px;
+    padding: 9px 0;
+  }
+  .topbar .container { display: flex; justify-content: space-between; align-items: center; }
+  .topbar a.btn-link {
+    background: var(--black);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 100px;
+    text-decoration: none;
+    font-size: 12px;
+  }
+
+  /* HEADER */
+  header.main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--grey-line);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: 0.5px; }
+  .logo .dots { display: flex; gap: 3px; }
+  .logo .dots span { width: 11px; height: 11px; border-radius: 50%; background: var(--black); display: block; }
+  .logo .dots span:last-child { background: var(--accent); }
+  nav.primary { display: flex; gap: 28px; font-size: 14px; align-items: center; }
+  nav.primary a { color: var(--black); text-decoration: none; }
+  .header-right { display: flex; align-items: center; gap: 18px; font-size: 14px; }
+  .header-right .cart { color: var(--grey-text); }
+  .btn-login {
+    background: var(--black);
+    color: #fff;
+    padding: 9px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    border: none;
+    cursor: pointer;
+  }
+  .audience-pill {
+    font-size: 13px;
+    color: var(--grey-text);
+    border: 1px solid var(--grey-line);
+    border-radius: 100px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+
+  /* HERO */
+  .hero {
+    margin-top: 28px;
+    background: var(--black);
+    border-radius: 24px;
+    padding: 56px 48px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    min-height: 230px;
+  }
+  .hero-eyebrow {
+    font-size: 13px;
+    color: #c9c9c9;
+    margin-bottom: 14px;
+  }
+  .hero-b2b-badge {
+    display: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 16px;
+  }
+  .hero h1 { font-size: 42px; font-weight: 700; margin-bottom: 14px; }
+  .hero p { font-size: 16px; color: #d4d4d4; max-width: 540px; }
+  .hero-graphic {
+    position: absolute;
+    right: 48px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 220px;
+    height: 220px;
+    opacity: 0.9;
+  }
+
+  /* SECTION HEADINGS */
+  .section { padding: 64px 0; }
+  .section.tight { padding: 40px 0; }
+  h2.section-title { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+  p.section-sub { color: var(--grey-text); font-size: 15px; margin-bottom: 32px; max-width: 640px; }
+  .center { text-align: center; }
+  .center p.section-sub { margin-left: auto; margin-right: auto; }
+
+  /* AUDIENCE TABS */
+  .tabs-wrap { display: flex; justify-content: center; margin-bottom: 36px; }
+  .tabs {
+    display: inline-flex;
+    background: var(--bg-soft);
+    border-radius: 100px;
+    padding: 5px;
+    border: 1px solid var(--grey-line);
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 26px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--grey-text);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tab-btn.active { background: var(--black); color: #fff; }
+
+  .tariff-panel { display: none; }
+  .tariff-panel.active { display: block; }
+
+  .tariff-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .tariff-grid.cols-3-b2c { grid-template-columns: repeat(3, 1fr); }
+
+  .tariff-card {
+    border: 1px solid var(--grey-line);
+    border-radius: var(--radius);
+    padding: 26px 22px;
+    position: relative;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+  .tariff-card.recommend { border-color: var(--accent); }
+  .badge-recommend {
+    position: absolute;
+    top: -11px;
+    left: 22px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+  .tariff-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .tariff-card .tariff-desc { font-size: 13px; color: var(--grey-text); margin-bottom: 14px; min-height: 18px; }
+  .tariff-card .price { font-size: 17px; font-weight: 700; margin-bottom: 18px; }
+  .tariff-card .price .from { font-weight: 400; font-size: 13px; color: var(--grey-text); }
+  .spec-list { font-size: 13px; color: var(--grey-text); margin-bottom: 20px; flex-grow: 1; }
+  .spec-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--grey-line); }
+  .spec-row:last-child { border-bottom: none; }
+  .spec-row .val { color: var(--black); font-weight: 600; text-align: right; }
+  .btn-order {
+    width: 100%;
+    background: #fff;
+    border: 1.5px solid var(--black);
+    color: var(--black);
+    padding: 11px 0;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tariff-card.recommend .btn-order { background: var(--black); color: #fff; }
+
+  .config-card {
+    border: 1px solid var(--grey-line);
+    border-radius: var(--radius);
+    padding: 26px 22px;
+    background: var(--bg-soft);
+  }
+  .config-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .config-card .price { font-size: 17px; font-weight: 700; margin: 14px 0 18px; }
+  .config-list { list-style: none; font-size: 13px; color: var(--grey-text); margin-bottom: 20px; }
+  .config-list li { padding-left: 18px; position: relative; margin-bottom: 9px; }
+  .config-list li::before { content: "+"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .btn-secondary {
+    background: #fff;
+    border: 1.5px solid var(--black);
+    color: var(--black);
+    padding: 11px 22px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .b2b-note {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-soft);
+    border-radius: var(--radius);
+    padding: 22px 28px;
+    margin-top: 20px;
+  }
+  .b2b-note p { font-size: 14px; color: var(--grey-text); max-width: 560px; }
+  .b2b-note strong { color: var(--black); }
+  .btn-dark { background: var(--black); color: #fff; border: none; padding: 12px 24px; border-radius: 100px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+  /* WHY DNS MATTERS */
+  .why-block { display: flex; align-items: center; gap: 56px; }
+  .why-graphic { flex: 0 0 220px; }
+  .why-text p { color: var(--grey-text); font-size: 15px; max-width: 480px; }
+
+  /* 3 FEATURE CARDS */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .feature-card { border: 1px solid var(--grey-line); border-radius: var(--radius); padding: 28px 24px; background: #fff; }
+  .feature-card .icon { width: 40px; height: 40px; margin-bottom: 18px; }
+  .feature-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .feature-card p { font-size: 14px; color: var(--grey-text); }
+
+  /* CAPABILITIES CHECKLIST */
+  .capabilities {
+    background: var(--bg-soft);
+    border-radius: 20px;
+    padding: 44px 48px;
+  }
+  .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 32px; margin-top: 8px; }
+  .check-item { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+  .check-item .mark { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+
+  /* OTHER SERVICES */
+  .other-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .other-card { border: 1px solid var(--grey-line); border-radius: var(--radius); padding: 26px; display: flex; gap: 18px; align-items: flex-start; }
+  .other-card .icon-box { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .other-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .other-card p { font-size: 14px; color: var(--grey-text); margin-bottom: 10px; }
+  .other-card a { font-size: 14px; color: var(--black); font-weight: 600; text-decoration: none; }
+  .other-card a::after { content: " →"; }
+
+  /* DOCS */
+  .docs-row { display: flex; gap: 36px; border-top: 1px solid var(--grey-line); border-bottom: 1px solid var(--grey-line); padding: 28px 0; }
+  .docs-row h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .docs-row ul { list-style: none; font-size: 14px; }
+  .docs-row li { margin-bottom: 6px; }
+  .docs-row a { color: var(--grey-text); text-decoration: none; }
+  .docs-row a:hover { color: var(--black); }
+
+  /* FAQ */
+  .faq-item { border-bottom: 1px solid var(--grey-line); padding: 20px 0; cursor: pointer; }
+  .faq-q { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; }
+  .faq-plus { font-size: 22px; color: var(--grey-text); transition: transform 0.2s; }
+  .faq-item.open .faq-plus { transform: rotate(45deg); }
+  .faq-answer { display: none; font-size: 14px; color: var(--grey-text); margin-top: 12px; max-width: 720px; }
+  .faq-item.open .faq-answer { display: block; }
+
+  /* FOOTER */
+  footer { background: var(--black); color: #fff; margin-top: 40px; padding: 48px 0 24px; border-radius: 24px 24px 0 0; }
+  .footer-top { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 36px; }
+  .footer-cols { display: flex; gap: 64px; }
+  .footer-cols h4 { font-size: 13px; color: #8a8a8a; margin-bottom: 14px; font-weight: 600; }
+  .footer-cols ul { list-style: none; font-size: 14px; }
+  .footer-cols li { margin-bottom: 10px; }
+  .footer-cols a { color: #e5e5e5; text-decoration: none; }
+  .footer-contact { text-align: right; font-size: 14px; }
+  .footer-bottom { border-top: 1px solid #3a3a3a; padding-top: 20px; display: flex; justify-content: space-between; font-size: 12px; color: #8a8a8a; }
+  .footer-bottom a { color: #8a8a8a; text-decoration: none; margin-left: 18px; }
+
+  @media (max-width: 900px) {
+    .tariff-grid, .feature-grid, .check-grid, .other-grid { grid-template-columns: 1fr 1fr; }
+    .why-block { flex-direction: column; }
+    .footer-cols { flex-wrap: wrap; gap: 32px; }
+  }
+  @media (max-width: 640px) {
+    .tariff-grid, .feature-grid, .check-grid, .other-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 30px; }
+    .hero-graphic { display: none; }
+    nav.primary { display: none; }
+  }
+
+  /* ===== B2B ACCENT (приоритетная аудитория — юрлица) ===== */
+  .topbar { background: var(--black); color: #fff; }
+  .topbar span { color: #fff; }
+  .audience-pill {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .hero-b2b-badge { display: inline-block; }
+  .tabs { border-color: var(--accent); }
+  .tab-btn[data-tab="b2b"].active { background: var(--accent); }
+  .b2b-note { background: #1a1a1a; }
+  .b2b-note p { color: #d4d4d4; }
+  .b2b-note strong { color: #fff; }
+  .b2b-note .btn-dark { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="container">
+    <span>Обязательная идентификация в ЕСИА с 1 сентября 2026</span>
+    <a href="#" class="btn-link">Подробнее</a>
+  </div>
+</div>
+
+<div class="container">
+  <header class="main">
+    <div class="logo">
+      <span class="dots"><span></span><span></span></span>
+      РУЦЕНТР
+    </div>
+    <nav class="primary">
+      <a href="#">Домены</a>
+      <a href="#">Хостинг и серверы</a>
+      <a href="#">SSL-сертификаты</a>
+      <a href="#">Сайты</a>
+      <a href="#">Безопасность</a>
+      <a href="#">Ещё</a>
+    </nav>
+    <div class="header-right">
+      <span class="audience-pill">Руцентр для юрлиц и ИП</span>
+      <span class="cart">🛒 0</span>
+      <button class="btn-login">Войти</button>
+    </div>
+  </header>
+</div>
+
+<div class="container">
+  <section class="hero">
+    <span class="hero-b2b-badge">Тарифы для бизнеса</span>
+    <div class="hero-eyebrow">Для работы домена</div>
+    <h1>DNS-хостинг</h1>
+    <p>Сервис для хранения и редактирования содержимого зоны, настройки DNS и управления доменами — для бизнеса и частных клиентов.</p>
+    <svg class="hero-graphic" viewBox="0 0 200 200" fill="none">
+      <polygon points="100,20 170,60 170,140 100,180 30,140 30,60" stroke="#c8643c" stroke-width="1.5" fill="none"/>
+      <circle cx="100" cy="100" r="28" fill="#e8e8e8"/>
+      <line x1="100" y1="20" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+      <line x1="170" y1="60" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+      <line x1="170" y1="140" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+      <line x1="100" y1="180" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+      <line x1="30" y1="140" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+      <line x1="30" y1="60" x2="100" y2="100" stroke="#c8643c" stroke-width="1"/>
+    </svg>
+  </section>
+</div>
+
+<!-- TARIFFS -->
+<div class="container">
+  <section class="section">
+    <div class="center">
+      <h2 class="section-title">Тарифы</h2>
+      <p class="section-sub">Цены указаны в соответствии с общими тарифами. При оформлении заказа для юрлиц применится скидка, действующая на выбранном корпоративном тарифном плане.</p>
+    </div>
+
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="b2b" onclick="switchTab('b2b')">Для юридических лиц</button>
+        <button class="tab-btn" data-tab="b2c" onclick="switchTab('b2c')">Для частных клиентов</button>
+      </div>
+    </div>
+
+    <!-- B2C PANEL -->
+    <div id="panel-b2c" class="tariff-panel">
+      <div class="tariff-grid" style="margin-bottom: 18px;">
+        <div class="tariff-card">
+          <h3>Тариф «S Плюс»</h3>
+          <div class="tariff-desc">Для одного небольшого проекта</div>
+          <div class="price"><span class="from">от</span> 339 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Число доменов</span><span class="val">1</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">75</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+
+        <div class="tariff-card recommend">
+          <span class="badge-recommend">Рекомендуем</span>
+          <h3>Тариф «L Плюс»</h3>
+          <div class="tariff-desc">Для растущих проектов</div>
+          <div class="price"><span class="from">от</span> 1 260 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Число доменов</span><span class="val">12</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">850</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+
+        <div class="tariff-card">
+          <h3>Тариф «XXL Плюс»</h3>
+          <div class="tariff-desc">Для крупных портфелей доменов</div>
+          <div class="price"><span class="from">от</span> 3 290 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Число доменов</span><span class="val">150</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">12 000</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+      </div>
+      <p style="text-align:center; font-size:13px; color:var(--grey-text); margin-bottom: 20px;">
+        Также доступны промежуточные тарифы «M Плюс» и «XL Плюс» — <a href="#" style="color:var(--black); font-weight:600;">сравнить все тарифы →</a>
+      </p>
+
+      <div class="config-card">
+        <h3>Настройка домена</h3>
+        <div class="tariff-desc" style="margin-bottom:0;">Доверьте операции, необходимые для работы домена, специалистам Руцентра</div>
+        <div class="price">456 ₽/домен</div>
+        <ul class="config-list">
+          <li>Регистрация дочерних DNS-серверов и указание IP-адресов</li>
+          <li>Указание списка DNS-серверов для работы сайта и почты</li>
+          <li>Делегирование поддоменов на отдельные DNS-серверы</li>
+          <li>Внесение ресурсных записей в файл зоны, настройка DNSSEC и перенаправления с домена</li>
+        </ul>
+        <button class="btn-secondary">Подробнее</button>
+      </div>
+    </div>
+
+    <!-- B2B PANEL -->
+    <div id="panel-b2b" class="tariff-panel active">
+      <div class="tariff-grid">
+        <div class="tariff-card recommend">
+          <span class="badge-recommend">Рекомендуем</span>
+          <h3>Основной Плюс</h3>
+          <div class="tariff-desc">Базовый набор для старта проекта</div>
+          <div class="price"><span class="from">от</span> 221 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Доменов на первичных серв.</span><span class="val">5</span></div>
+            <div class="spec-row"><span>Доменов на вторичных серв.</span><span class="val">50</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">250</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+
+        <div class="tariff-card">
+          <h3>Расширенный Плюс</h3>
+          <div class="tariff-desc">Гибкое решение для растущих потребностей</div>
+          <div class="price"><span class="from">от</span> 1 139 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Доменов на первичных серв.</span><span class="val">50</span></div>
+            <div class="spec-row"><span>Доменов на вторичных серв.</span><span class="val">500</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">5000</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+
+        <div class="tariff-card">
+          <h3>Максимум Плюс</h3>
+          <div class="tariff-desc">Абсолютная производительность бизнеса</div>
+          <div class="price"><span class="from">от</span> 2 519 ₽/мес.</div>
+          <div class="spec-list">
+            <div class="spec-row"><span>Доменов на первичных серв.</span><span class="val">150</span></div>
+            <div class="spec-row"><span>Доменов на вторичных серв.</span><span class="val">1500</span></div>
+            <div class="spec-row"><span>Кол-во записей</span><span class="val">15 000</span></div>
+            <div class="spec-row"><span>Тип DNS</span><span class="val">Primary & secondary</span></div>
+            <div class="spec-row"><span>Anycast</span><span class="val">Москва, СПб, Самара</span></div>
+          </div>
+          <button class="btn-order">Заказать</button>
+        </div>
+      </div>
+
+      <div class="b2b-note">
+        <p><strong>Максимально выгодные условия для юрлиц.</strong> Оптимизируйте расходы при больших объёмах потребления или сэкономьте на базовой инфраструктуре. Скидки на корпоративных тарифных планах — до 40%.</p>
+        <button class="btn-dark">Выбрать тарифный план</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- WHY DNS MATTERS -->
+<div class="container">
+  <section class="section tight">
+    <h2 class="section-title center" style="margin-bottom:36px;">Качество DNS-серверов не менее важно, чем качество хостинга</h2>
+    <div class="why-block">
+      <svg class="why-graphic" viewBox="0 0 220 160" fill="none">
+        <text x="0" y="90" font-size="56" font-weight="800" fill="none" stroke="#1a1a1a" stroke-width="1.5" font-family="Arial">DNS</text>
+      </svg>
+      <div class="why-text">
+        <p>Производительность и скорость сайта зависят не только от хостинга и скорости соединения. DNS-сервер должен отвечать в момент, когда браузер пользователя отправляет к нему запрос для определения IP-адреса сайта. В противном случае ресурс будет недоступен, несмотря на стабильную работу хостинга.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 3 FEATURE CARDS -->
+<div class="container">
+  <section class="section tight">
+    <div class="feature-grid">
+      <div class="feature-card">
+        <svg class="icon" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" stroke="#c8643c" stroke-width="2" fill="none"/><circle cx="20" cy="20" r="6" fill="#c8643c"/></svg>
+        <h3>Высокая скорость</h3>
+        <p>Технология Anycast назначает один IP-адрес нескольким серверам, уменьшая время ответа. Узлы расположены в 12 городах по всему миру.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="icon" viewBox="0 0 40 40"><rect x="8" y="6" width="24" height="28" rx="4" stroke="#c8643c" stroke-width="2" fill="none"/><path d="M14 16h12M14 22h12" stroke="#c8643c" stroke-width="2"/></svg>
+        <h3>Защита от DDoS</h3>
+        <p>Бесперебойная работа за счёт большого количества серверов даже при пиковых нагрузках, в частности при DDoS-атаках.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="icon" viewBox="0 0 40 40"><path d="M20 4 34 12v16L20 36 6 28V12z" stroke="#c8643c" stroke-width="2" fill="none"/><circle cx="20" cy="20" r="5" fill="#c8643c"/></svg>
+        <h3>Гарантия доступности</h3>
+        <p>На запросы отвечают десятки серверов одновременно — при выходе из строя одного из них остальные продолжат работу (Primary & Secondary DNS).</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- CAPABILITIES -->
+<div class="container">
+  <section class="section tight">
+    <div class="capabilities">
+      <h2 class="section-title" style="font-size:24px; margin-bottom:4px;">Возможности DNS-инфраструктуры</h2>
+      <div class="check-grid">
+        <div class="check-item"><span class="mark">✓</span>DNS Primary</div>
+        <div class="check-item"><span class="mark">✓</span>DNS Secondary</div>
+        <div class="check-item"><span class="mark">✓</span>Динамический DNS</div>
+        <div class="check-item"><span class="mark">✓</span>Именованные DNS-серверы</div>
+        <div class="check-item"><span class="mark">✓</span>Онлайн-редактор зоны</div>
+        <div class="check-item"><span class="mark">✓</span>Программный интерфейс (API)</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- OTHER SERVICES -->
+<div class="container">
+  <section class="section tight">
+    <h2 class="section-title" style="font-size:24px; margin-bottom:24px;">Другие услуги</h2>
+    <div class="other-grid">
+      <div class="other-card">
+        <div class="icon-box">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#1a1a1a" stroke-width="1.5"/><path d="M3 12h18M12 3a13 13 0 010 18 13 13 0 010-18z" stroke="#1a1a1a" stroke-width="1.5"/></svg>
+        </div>
+        <div>
+          <h3>Настройка домена</h3>
+          <p>Все необходимые операции для корректной работы доменного имени специалистами Руцентра.</p>
+          <a href="#">Заказать</a>
+        </div>
+      </div>
+      <div class="other-card">
+        <div class="icon-box">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="#1a1a1a" stroke-width="1.5"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#1a1a1a" stroke-width="1.5"/></svg>
+        </div>
+        <div>
+          <h3>SSL-сертификаты</h3>
+          <p>Продукты для безопасного соединения между сервером и браузером пользователя.</p>
+          <a href="#">Заказать</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- DOCS -->
+<div class="container">
+  <div class="docs-row">
+    <div style="flex:1;">
+      <h4>Документы</h4>
+      <ul>
+        <li><a href="#">Правила оказания услуги</a></li>
+        <li><a href="#">Форма договора</a></li>
+        <li><a href="#">Лицензии и свидетельства</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ -->
+<div class="container">
+  <section class="section">
+    <h2 class="section-title center" style="margin-bottom:36px;">Часто задаваемые вопросы</h2>
+    <div style="max-width:760px; margin:0 auto;">
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Что такое DNS? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">DNS (Domain Name System) — система, которая переводит доменные имена в IP-адреса серверов.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Что такое DNS-сервер? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Сервер, который хранит записи зоны домена и отвечает на запросы о соответствии имени и IP-адреса.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Что такое «Ресурсные записи DNS»? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Записи в файле зоны, определяющие параметры домена: IP-адрес, почтовые серверы, поддомены и другие настройки.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Зачем прописывать DNS-серверы для домена? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Это указывает, какие серверы отвечают за обработку запросов к домену — без этого сайт и почта не будут работать.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Для чего нужен динамический DNS? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Для обращения по доменному имени к устройству с динамически меняющимся IP-адресом.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Как настроить динамический DNS? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Настройка выполняется в панели управления через раздел DNS-хостинга — пошаговая инструкция доступна в Помощи.</div>
+      </div>
+      <div class="faq-item" onclick="this.classList.toggle('open')">
+        <div class="faq-q">Остались вопросы? <span class="faq-plus">+</span></div>
+        <div class="faq-answer">Свяжитесь со службой поддержки — для физических лиц и для корпоративных клиентов работают отдельные линии.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-cols">
+        <div>
+          <h4>Руцентр</h4>
+          <ul>
+            <li><a href="#">О компании</a></li>
+            <li><a href="#">Контакты</a></li>
+            <li><a href="#">Новости</a></li>
+            <li><a href="#">Лицензии и свидетельства</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Клиентам</h4>
+          <ul>
+            <li><a href="#">Тарифы</a></li>
+            <li><a href="#">Договор</a></li>
+            <li><a href="#">Правила и политики</a></li>
+            <li><a href="#">Поддержка корпоративных клиентов</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Социальные сети</h4>
+          <ul>
+            <li><a href="#">Вконтакте</a></li>
+            <li><a href="#">VK Видео</a></li>
+            <li><a href="#">Телеграм</a></li>
+            <li><a href="#">Макс</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-contact">
+        <div>+7 495 009-13-XX</div>
+        <div>+7 495 994-46-XX</div>
+        <div style="margin-top:8px; color:#8a8a8a;">English (USD)</div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© АО «РСИЦ Руцентр»</span>
+      <span>
+        <a href="#">Сообщить о нарушении</a>
+        <a href="#">Обработка персональных данных</a>
+        <a href="#">Правила применения рекомендательных технологий</a>
+        <a href="#">Политика конфиденциальности Руцентр</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tariff-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+</script>
+
+</body>
+</html>
